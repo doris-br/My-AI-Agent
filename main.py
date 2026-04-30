@@ -1,8 +1,12 @@
 import os
 import argparse
+import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from prompts import system_prompt
+from functions.call_functions import available_functions
+
 
 def main():
     
@@ -18,18 +22,37 @@ def main():
     args = parser.parse_args()
     # Now we can access `args.user_prompt`
    
-    messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]  
-    api_response = client.models.generate_content(model="gemini-2.5-flash", contents=messages)
-    if api_response.usage_metadata == None:
-        raise RuntimeError 
+    
+    
+    for attempt in range(5):
+        try: 
+            messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]  
+            api_response = client.models.generate_content(model="gemini-2.5-flash", contents=messages,  config=types.GenerateContentConfig(system_instruction=system_prompt, tools=[available_functions]),)
+            if api_response.usage_metadata == None:
+                raise RuntimeError 
       
-    if args.verbose == True:
-        print(f"User prompt: {args.user_prompt}")
-        print(f"Prompt tokens: {api_response.usage_metadata.prompt_token_count}")
-        print(f"Response tokens: {api_response.usage_metadata.candidates_token_count}")    
+            if args.verbose == True:
+                print(f"User prompt: {args.user_prompt}")
+                print(f"Prompt tokens: {api_response.usage_metadata.prompt_token_count}")
+                print(f"Response tokens: {api_response.usage_metadata.candidates_token_count}")    
     
+ 
     
-    print(api_response.text)
+            if api_response.function_calls is None:
+                print(api_response.text)
+                return
+    
+            for function_call in api_response.function_calls:
+                print(f"Calling function: {function_call.name}({function_call.args})")
+                return
+            
+        
+        except Exception as e:
+            if attempt == 4:
+                print(f"{e}")
+            else: 
+                 time.sleep(2)
+           
 
 
 if __name__ == "__main__":
