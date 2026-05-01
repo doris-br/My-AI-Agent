@@ -1,4 +1,5 @@
 import os
+from google.genai import types
 
 
 def write_file(working_directory, file_path, content):
@@ -19,3 +20,23 @@ def write_file(working_directory, file_path, content):
     
     except Exception as e:
         return f"Error: {e}"
+
+
+schema_write_file = types.FunctionDeclaration(
+    name="write_file",
+    description="Writes a file with a specified file path and a required content",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        required=["file_path", "content"],
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="Writes a file with a specified file path"),
+            "content": types.Schema(
+                type=types.Type.STRING,
+                description="Writes a file with a specified content"),
+            
+        },
+    ),
+)
+

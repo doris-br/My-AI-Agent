@@ -5,7 +5,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
-from functions.call_functions import available_functions
+from call_function import available_functions
+from call_function import call_function
 
 
 def main():
@@ -42,16 +43,27 @@ def main():
                 print(api_response.text)
                 return
     
+            function_responses = []
             for function_call in api_response.function_calls:
-                print(f"Calling function: {function_call.name}({function_call.args})")
-                return
+                function_call_result = call_function(function_call, args.verbose)
+                
+                if function_call_result.parts == None:
+                    raise Exception
+                if function_call_result.parts[0].function_response == None: 
+                    raise Exception
+                if function_call_result.parts[0].function_response.response == None:
+                    raise Exception
+                function_responses.append(function_call_result.parts[0])
+                if args.verbose == True:
+                    print(f"-> {function_call_result.parts[0].function_response.response}")
+            break
             
         
         except Exception as e:
-            if attempt == 4:
+            if attempt == 2:
                 print(f"{e}")
             else: 
-                 time.sleep(2)
+                 time.sleep(1)
            
 
 
